@@ -14,8 +14,8 @@ interface TooltipState {
   text: string;
   x: number;
   y: number;
+  placeBelow?: boolean;
 }
-
 const defaultTooltipContent = (contribution: { date: string; contributions: number }) => {
   if (!contribution.contributions) {
     return `No contributions on ${formatDateToOrdinalSuffix(contribution.date)}`;
@@ -108,13 +108,15 @@ export function ContributionHeatmap({
 
   const showCellTooltip = (target: HTMLElement, dateStr: string, count: number) => {
     const rect = target.getBoundingClientRect();
+    const placeBelow = rect.top < 44;
+
     setTooltip({
       text: tooltipContent({ date: dateStr, contributions: count }),
       x: rect.left + rect.width / 2,
-      y: rect.top,
+      y: placeBelow ? rect.bottom : rect.top,
+      placeBelow,
     });
   };
-
   const customColorsStyle = colors
     ? ({
         "--rch-color-0": colors[0],
@@ -183,7 +185,18 @@ export function ContributionHeatmap({
 
         {tooltip && (
           <div
+            ref={(el) => {
+              if (!el) return;
+              const padding = 8;
+              const halfWidth = el.offsetWidth / 2;
+              const clampedX = Math.min(
+                Math.max(tooltip.x, padding + halfWidth),
+                window.innerWidth - padding - halfWidth,
+              );
+              el.style.left = `${clampedX}px`;
+            }}
             role="tooltip"
+            data-placement={tooltip.placeBelow ? "bottom" : "top"}
             className="rch__tooltip"
             style={{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }}
           >
